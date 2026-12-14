@@ -21,29 +21,29 @@ This project demonstrates serverless automation, scheduled execution, centralize
 | Amazon S3 | Stores exported log files |
 | AWS IAM | Manages permissions between AWS services |
 
+
 ## 🔄 Project Workflow
 
-```text
-       EC2 / Application
-              |
-              v
-      CloudWatch Logs
-              |
-              |
-      EventBridge Schedule
-              |
-              v
-         AWS Lambda
-              |
-              v
-   Create Export Task
-              |
-              v
-       Amazon S3 Bucket
-              |
-              v
-      Exported Log Files
-```
+mermaid
+flowchart TD
+    A["🖥️ EC2 / Application Logs<br/>Log generation"]
+    B["☁️ Amazon CloudWatch Logs<br/>Log collection and storage"]
+    C["⏰ Amazon EventBridge<br/>Scheduled trigger"]
+    D["⚡ AWS Lambda<br/>Automated log export"]
+    E["🪣 Amazon S3<br/>Exported log storage"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+
+    style A fill:#FFF0DC,stroke:#C65B16,color:#333
+    style B fill:#FCE7F3,stroke:#BE185D,color:#333
+    style C fill:#EDE9FE,stroke:#6D28D9,color:#333
+    style D fill:#FEF3C7,stroke:#B45309,color:#333
+    style E fill:#DCFCE7,stroke:#15803D,color:#333
+
+
 
 ### Workflow Explanation
 
