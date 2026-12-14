@@ -1,185 +1,168 @@
-# AWS CloudWatch Logs to S3 Automation Project
+# ☁️ AWS CloudWatch Logs to Amazon S3 Automation
+
+<p align="center">
+  <img src="https://img.shields.io/badge/AWS-CloudWatch%20Logs-orange?logo=amazonaws" />
+  <img src="https://img.shields.io/badge/AWS-Lambda-orange?logo=awslambda" />
+  <img src="https://img.shields.io/badge/AWS-EventBridge-purple?logo=amazonaws" />
+  <img src="https://img.shields.io/badge/AWS-S3-green?logo=amazons3" />
+  <img src="https://img.shields.io/badge/Automation-Python-blue?logo=python" />
+</p>
 
 ## 📌 Project Overview
 
-This project automates the process of exporting AWS CloudWatch Logs to an Amazon S3 bucket using AWS Lambda and Amazon EventBridge.
+This project demonstrates automated exporting of application logs from Amazon CloudWatch Logs to Amazon S3 using AWS Lambda and Amazon EventBridge.
 
-Instead of manually exporting logs, Amazon EventBridge triggers an AWS Lambda function on a scheduled basis. The Lambda function initiates the CloudWatch Logs export process, and the exported logs are stored in an Amazon S3 bucket.
+Application logs generated on an EC2 instance are collected and stored in CloudWatch Logs. Amazon EventBridge triggers a Lambda function based on a configured schedule. The Lambda function initiates a CloudWatch Logs export task, and the exported log files are stored in an S3 bucket.
 
-This project demonstrates serverless automation, scheduled execution, centralized log storage, and AWS service integration.
+This automation reduces manual log backup activities and supports long-term log storage.
 
-## 🏗️ Architecture
+## 🎯 Project Objectives
 
-### AWS Services Used
+- Collect application logs from EC2 instances.
+- Monitor and store logs using Amazon CloudWatch Logs.
+- Automate log export using AWS Lambda and Python.
+- Schedule automated execution using Amazon EventBridge.
+- Store exported log files in Amazon S3.
+- Understand AWS IAM roles and service permissions.
+
+## 🛠️ AWS Services and Tools
 
 | AWS Service | Purpose |
 |---|---|
-| Amazon EC2 | Generates application or system logs |
-| Amazon CloudWatch | Collects and stores log events |
-| AWS Lambda | Automates the log export process |
-| Amazon EventBridge | Triggers Lambda on a schedule |
+| Amazon EC2 | Generates application logs |
+| Amazon CloudWatch Logs | Collects and stores logs |
+| Amazon EventBridge | Schedules Lambda execution |
+| AWS Lambda | Initiates automated log export |
 | Amazon S3 | Stores exported log files |
-| AWS IAM | Manages permissions between AWS services |
-
-
-## 🔄 Project Workflow
-
-mermaid
-flowchart TD
-    A["🖥️ EC2 / Application Logs<br/>Log generation"]
-    B["☁️ Amazon CloudWatch Logs<br/>Log collection and storage"]
-    C["⏰ Amazon EventBridge<br/>Scheduled trigger"]
-    D["⚡ AWS Lambda<br/>Automated log export"]
-    E["🪣 Amazon S3<br/>Exported log storage"]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-
-    style A fill:#FFF0DC,stroke:#C65B16,color:#333
-    style B fill:#FCE7F3,stroke:#BE185D,color:#333
-    style C fill:#EDE9FE,stroke:#6D28D9,color:#333
-    style D fill:#FEF3C7,stroke:#B45309,color:#333
-    style E fill:#DCFCE7,stroke:#15803D,color:#333
-
-
-
-### Workflow Explanation
-
-1. EC2 instances or applications generate logs.
-2. CloudWatch collects and stores the logs in a Log Group.
-3. EventBridge triggers the Lambda function according to the configured schedule.
-4. Lambda executes the Python automation logic.
-5. Lambda calls the CloudWatch Logs `CreateExportTask` API.
-6. CloudWatch Logs exports the selected log data to the destination S3 bucket.
-7. The exported log files are available in S3.
-
-**Note:** EventBridge triggers Lambda, but CloudWatch Logs performs the actual export to S3. The export operation is asynchronous.
+| AWS IAM | Manages permissions between services |
+| Python / Boto3 | Automates AWS operations |
 
 ---
 
-# 🚀 Step-by-Step Implementation
+## 🔄 Project Architecture & Workflow
 
-## Step 1: Configure AWS CLI
+The project follows this five-stage workflow:
 
-Install and configure AWS CLI.
+| Stage | AWS Service | Responsibility |
+|:---:|---|---|
+| 1 | 🖥️ **EC2 / Application Logs** | Log generation |
+| ⬇️ | | |
+| 2 | ☁️ **Amazon CloudWatch Logs** | Log collection and storage |
+| ⬇️ | | |
+| 3 | ⏰ **Amazon EventBridge** | Scheduled trigger |
+| ⬇️ | | |
+| 4 | ⚡ **AWS Lambda** | Automated log export |
+| ⬇️ | | |
+| 5 | 🪣 **Amazon S3** | Exported log storage |
 
-Check the AWS CLI version:
+**Workflow:** EC2 → CloudWatch Logs → EventBridge → Lambda → S3
 
-```bash
-aws --version
-```
+---
 
-Configure AWS credentials:
+## ⚙️ Step-by-Step Implementation
 
-```bash
-aws configure
-```
+### Step 1: Launch an EC2 Instance
 
-Enter:
+1. Open the AWS Management Console.
+2. Navigate to Amazon EC2.
+3. Launch an EC2 instance.
+4. Select an Amazon Linux or Ubuntu AMI.
+5. Configure the required security group.
+6. Connect to the instance using SSH.
 
-- AWS Access Key ID
-- AWS Secret Access Key
-- Default region
-- Output format
-
-Verify the AWS account:
-
-```bash
-aws sts get-caller-identity
-```
-
-## Step 2: Create a CloudWatch Log Group
-
-Create a CloudWatch Log Group:
+Generate a sample application log:
 
 ```bash
-aws logs create-log-group \
-  --log-group-name /aws/ec2/application-logs
+sudo mkdir -p /var/log/myapp
+
+echo "Application started successfully" | sudo tee -a /var/log/myapp/application.log
+
+echo "Application is running" | sudo tee -a /var/log/myapp/application.log
+
+cat /var/log/myapp/application.log
 ```
 
-Verify the Log Group:
+### Step 2: Configure Amazon CloudWatch Logs
 
-```bash
-aws logs describe-log-groups
+1. Open Amazon CloudWatch.
+2. Navigate to Logs → Log groups.
+3. Create a log group.
+
+Example:
+
+```text
+/ec2/application/logs
 ```
 
-Check the available log streams:
+4. Configure the CloudWatch Agent on the EC2 instance to collect the application log file.
+5. Configure the agent to send logs to the CloudWatch Log Group.
+6. Start the CloudWatch Agent.
+7. Verify that application logs are appearing in CloudWatch Logs.
 
-```bash
-aws logs describe-log-streams \
-  --log-group-name /aws/ec2/application-logs
+Example CloudWatch Agent configuration:
+
+```json
+{
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/myapp/application.log",
+            "log_group_name": "/ec2/application/logs",
+            "log_stream_name": "{instance_id}"
+          }
+        ]
+      }
+    }
+  }
+}
 ```
 
-Ensure that the Log Group contains log events before attempting an export.
+### Step 3: Create an Amazon S3 Bucket
 
-## Step 3: Create an Amazon S3 Bucket
+1. Open the Amazon S3 console.
+2. Create a bucket.
+3. Choose a globally unique bucket name.
+4. Select the same AWS Region as the CloudWatch Log Group.
+5. Keep Block Public Access enabled.
+6. Create the bucket.
 
-Create an S3 bucket to store exported CloudWatch Logs.
+Example:
 
-For the `us-east-1` region:
-
-```bash
-aws s3api create-bucket \
-  --bucket your-unique-log-bucket-name \
-  --region us-east-1
+```text
+my-cloudwatch-logs-backup-bucket
 ```
 
-Verify the bucket:
+The S3 bucket will be used as the destination for exported CloudWatch Logs.
 
-```bash
-aws s3 ls
-```
+### Step 4: Configure S3 Bucket Permissions
 
-Check bucket details:
+CloudWatch Logs requires permission to write exported log data into the destination S3 bucket.
 
-```bash
-aws s3api head-bucket \
-  --bucket your-unique-log-bucket-name
-```
-
-### Configure S3 Bucket Permissions
-
-CloudWatch Logs needs permission to deliver exported objects to the bucket.
-
-Create a file named `bucket-policy.json` with the required CloudWatch Logs service permissions.
-
-Example policy structure:
+Add a bucket policy similar to the following. Replace the placeholders with your actual values.
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "CloudWatchLogsBucketAccess",
+      "Sid": "CloudWatchLogsExport",
       "Effect": "Allow",
       "Principal": {
-        "Service": "logs.us-east-1.amazonaws.com"
+        "Service": "logs.REGION.amazonaws.com"
       },
       "Action": [
-        "s3:GetBucketAcl"
-      ],
-      "Resource": "arn:aws:s3:::your-unique-log-bucket-name",
-      "Condition": {
-        "StringEquals": {
-          "aws:SourceAccount": "YOUR_AWS_ACCOUNT_ID"
-        }
-      }
-    },
-    {
-      "Sid": "CloudWatchLogsObjectAccess",
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "logs.us-east-1.amazonaws.com"
-      },
-      "Action": [
+        "s3:GetBucketAcl",
         "s3:PutObject"
       ],
-      "Resource": "arn:aws:s3:::your-unique-log-bucket-name/*",
+      "Resource": [
+        "arn:aws:s3:::YOUR_BUCKET_NAME",
+        "arn:aws:s3:::YOUR_BUCKET_NAME/*"
+      ],
       "Condition": {
         "StringEquals": {
-          "aws:SourceAccount": "YOUR_AWS_ACCOUNT_ID"
+          "aws:SourceAccount": "YOUR_ACCOUNT_ID"
         }
       }
     }
@@ -187,54 +170,17 @@ Example policy structure:
 }
 ```
 
-Replace the bucket name, account ID, and region with your actual values. For production, also restrict access using the appropriate source ARN conditions.
+Replace `REGION`, `YOUR_BUCKET_NAME`, and `YOUR_ACCOUNT_ID` with your AWS values. Follow the CloudWatch Logs export documentation for the appropriate source ARN restrictions for your configuration.
 
-Apply the bucket policy:
+### Step 5: Create an IAM Role for Lambda
 
-```bash
-aws s3api put-bucket-policy \
-  --bucket your-unique-log-bucket-name \
-  --policy file://bucket-policy.json
-```
+1. Open IAM.
+2. Navigate to Roles.
+3. Create a new role.
+4. Select AWS Lambda as the trusted entity.
+5. Attach the required permissions.
 
-## Step 4: Create an IAM Role for Lambda
-
-Create a trust policy file named `trust-policy.json`:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "lambda.amazonaws.com"
-      },
-      "Action": "sts:AssumeRole"
-    }
-  ]
-}
-```
-
-Create the IAM role:
-
-```bash
-aws iam create-role \
-  --role-name CloudWatchLogsExportLambdaRole \
-  --assume-role-policy-document file://trust-policy.json
-```
-
-Attach the basic Lambda execution policy:
-
-```bash
-aws iam attach-role-policy \
-  --role-name CloudWatchLogsExportLambdaRole \
-  --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-```
-
-Create a custom IAM policy for the CloudWatch Logs export operation.
-
-Example permissions:
+Example inline permissions policy:
 
 ```json
 {
@@ -244,9 +190,8 @@ Example permissions:
       "Effect": "Allow",
       "Action": [
         "logs:CreateExportTask",
-        "logs:DescribeExportTasks",
         "logs:DescribeLogGroups",
-        "logs:DescribeLogStreams"
+        "logs:DescribeExportTasks"
       ],
       "Resource": "*"
     }
@@ -254,27 +199,28 @@ Example permissions:
 }
 ```
 
-Save this as `lambda-logs-policy.json` and create the policy:
+Also attach the basic Lambda execution permissions policy so that the function can write its execution logs to CloudWatch.
 
-```bash
-aws iam create-policy \
-  --policy-name CloudWatchLogsExportPolicy \
-  --policy-document file://lambda-logs-policy.json
+### Step 6: Create the AWS Lambda Function
+
+1. Open AWS Lambda.
+2. Click Create function.
+3. Select Author from scratch.
+4. Enter a function name.
+
+Example:
+
+```text
+CloudWatchLogsToS3
 ```
 
-Attach the policy to the Lambda role using its ARN:
+5. Select Python as the runtime.
+6. Choose the IAM execution role created earlier.
+7. Create the function.
 
-```bash
-aws iam attach-role-policy \
-  --role-name CloudWatchLogsExportLambdaRole \
-  --policy-arn YOUR_POLICY_ARN
-```
+#### Python Lambda Code
 
-## Step 5: Create the AWS Lambda Function
-
-Create a Python Lambda function to initiate the CloudWatch Logs export operation.
-
-Example Python structure:
+The function below starts an export task for the previous one-hour period. Replace the configuration values with your actual AWS resources.
 
 ```python
 import boto3
@@ -283,194 +229,138 @@ import time
 
 logs = boto3.client("logs")
 
+LOG_GROUP_NAME = os.environ["LOG_GROUP_NAME"]
+S3_BUCKET_NAME = os.environ["S3_BUCKET_NAME"]
+S3_PREFIX = os.environ.get("S3_PREFIX", "cloudwatch-logs")
+
 def lambda_handler(event, context):
 
-    log_group = os.environ["LOG_GROUP_NAME"]
-    bucket = os.environ["S3_BUCKET_NAME"]
-
     end_time = int(time.time() * 1000)
-    start_time = end_time - (24 * 60 * 60 * 1000)
+    start_time = end_time - (60 * 60 * 1000)
 
     response = logs.create_export_task(
-        logGroupName=log_group,
+        logGroupName=LOG_GROUP_NAME,
         fromTime=start_time,
         to=end_time,
-        destination=bucket,
-        destinationPrefix="cloudwatch-logs"
+        destination=S3_BUCKET_NAME,
+        destinationPrefix=S3_PREFIX
     )
 
-    print("Export task created:", response["taskId"])
+    print("CloudWatch export task created:")
+    print(response["taskId"])
 
     return {
         "statusCode": 200,
-        "body": "CloudWatch Logs export task initiated successfully"
+        "message": "CloudWatch Logs export task initiated",
+        "taskId": response["taskId"]
     }
 ```
 
-Save the file as `lambda_function.py`.
+#### Configure Lambda Environment Variables
 
-Package the Lambda function:
+Navigate to Lambda → Configuration → Environment variables.
 
-```bash
-zip function.zip lambda_function.py
+Add:
+
+| Variable | Example |
+|---|---|
+| LOG_GROUP_NAME | /ec2/application/logs |
+| S3_BUCKET_NAME | my-cloudwatch-logs-backup-bucket |
+| S3_PREFIX | cloudwatch-logs |
+
+Deploy the Lambda function.
+
+**Note:** CloudWatch Logs export tasks run asynchronously. The Lambda function starts the export; it does not directly upload the log files. Only one active export task per account and Region can run at a time, so schedule executions accordingly.
+
+### Step 7: Configure Amazon EventBridge
+
+1. Open Amazon EventBridge.
+2. Navigate to Rules or Scheduler.
+3. Create a schedule.
+4. Configure the required schedule expression.
+
+Example: Run every hour.
+
+```text
+rate(1 hour)
 ```
 
-Create the Lambda function:
+5. Select AWS Lambda as the target.
+6. Choose the `CloudWatchLogsToS3` function.
+7. Configure the required invocation permissions.
+8. Create the schedule.
+
+EventBridge now invokes the Lambda function automatically according to the configured schedule.
+
+### Step 8: Test the Complete Automation
+
+1. Generate application logs on the EC2 instance.
+2. Verify the logs in Amazon CloudWatch Logs.
+3. Test the Lambda function.
+4. Check the Lambda execution logs in CloudWatch.
+5. Verify the export task status.
+6. Open the S3 bucket.
+7. Confirm that the exported log files are available.
+
+Useful AWS CLI commands:
+
+Check log groups:
 
 ```bash
-aws lambda create-function \
-  --function-name CloudWatchLogsToS3 \
-  --runtime python3.12 \
-  --role YOUR_LAMBDA_ROLE_ARN \
-  --handler lambda_function.lambda_handler \
-  --zip-file fileb://function.zip \
-  --timeout 60
+aws logs describe-log-groups \
+  --log-group-name-prefix "/ec2/application/logs"
 ```
 
-Configure environment variables:
-
-```bash
-aws lambda update-function-configuration \
-  --function-name CloudWatchLogsToS3 \
-  --environment "Variables={LOG_GROUP_NAME=/aws/ec2/application-logs,S3_BUCKET_NAME=your-unique-log-bucket-name}"
-```
-
-Replace the example values with your actual configuration.
-
-## Step 6: Configure Amazon EventBridge
-
-Create a scheduled EventBridge rule.
-
-Example: Run once every day.
-
-```bash
-aws events put-rule \
-  --name CloudWatchLogsDailyExport \
-  --schedule-expression "rate(1 day)" \
-  --state ENABLED
-```
-
-Add the Lambda function as the EventBridge target:
-
-```bash
-aws events put-targets \
-  --rule CloudWatchLogsDailyExport \
-  --targets "Id"="1","Arn"="YOUR_LAMBDA_FUNCTION_ARN"
-```
-
-Allow EventBridge to invoke Lambda:
-
-```bash
-aws lambda add-permission \
-  --function-name CloudWatchLogsToS3 \
-  --statement-id AllowEventBridgeInvoke \
-  --action lambda:InvokeFunction \
-  --principal events.amazonaws.com \
-  --source-arn YOUR_EVENTBRIDGE_RULE_ARN
-```
-
-Now EventBridge can automatically invoke the Lambda function according to the configured schedule.
-
-## Step 7: Test the Lambda Function
-
-Invoke the Lambda function manually:
-
-```bash
-aws lambda invoke \
-  --function-name CloudWatchLogsToS3 \
-  response.json
-```
-
-View the response:
-
-```bash
-cat response.json
-```
-
-Check the Lambda logs:
-
-```bash
-aws logs describe-log-groups
-```
-
-Check export task status:
+Check export tasks:
 
 ```bash
 aws logs describe-export-tasks
 ```
 
-The export task may take time to complete because CloudWatch Logs processes exports asynchronously.
-
-## Step 8: Verify Exported Files in Amazon S3
-
-List the S3 bucket contents:
+Check files in S3:
 
 ```bash
-aws s3 ls s3://your-unique-log-bucket-name/ --recursive
+aws s3 ls s3://YOUR_BUCKET_NAME/cloudwatch-logs/ --recursive
 ```
-
-Download exported logs if required:
-
-```bash
-aws s3 cp s3://your-unique-log-bucket-name/ ./downloaded-logs/ --recursive
-```
-
-Verify that the exported log files are available in the destination bucket.
 
 ---
 
-# 📂 Project Structure
+## 📂 Expected S3 Output Structure
+
+The exported files are stored under the configured S3 destination prefix.
+
+Example:
 
 ```text
-AWS-CloudWatch-Logs-to-S3-Automation-Project/
+my-cloudwatch-logs-backup-bucket/
 │
-├── lambda_function.py
-├── trust-policy.json
-├── lambda-logs-policy.json
-├── bucket-policy.json
-├── function.zip
-├── response.json
-└── README.md
+└── cloudwatch-logs/
+    └── exported-log-files/
 ```
 
-*Adjust the structure to match the actual files in your repository.*
+The exact object names and folder structure are generated by the CloudWatch Logs export process.
 
-# 🔍 Important Considerations
+## ✅ Project Outcome
 
-- The destination S3 bucket must be in the same AWS Region as the CloudWatch Logs being exported.
-- The Lambda execution role needs permission to initiate export tasks.
-- The S3 bucket policy must allow CloudWatch Logs to write exported objects.
-- CloudWatch Logs export tasks are asynchronous.
-- Only one active CloudWatch Logs export task is allowed per account per Region at a time.
-- Configure appropriate time ranges to avoid unnecessary repeated exports.
-- Avoid overlapping scheduled export tasks.
-- Use least-privilege IAM permissions and protect AWS credentials.
+Successfully implemented a scheduled log export automation workflow using Amazon CloudWatch Logs, Amazon EventBridge, AWS Lambda, and Amazon S3.
 
-# 📊 Expected Results
+The solution demonstrates how AWS serverless services can automate log export operations and store application logs for long-term retention.
 
-- CloudWatch Logs are collected and stored.
-- EventBridge automatically triggers Lambda.
-- Lambda initiates the log export process.
-- CloudWatch Logs exports the selected log data.
-- Exported files are stored in Amazon S3.
-- The process reduces manual log export operations.
+## 📚 Key Learnings
 
-# 🎯 Key Learnings
+- Configuring EC2 application log collection.
+- Working with CloudWatch Log Groups and Log Streams.
+- Creating scheduled triggers using EventBridge.
+- Automating AWS services using Lambda and Python Boto3.
+- Exporting CloudWatch Logs to Amazon S3.
+- Configuring IAM roles and S3 bucket policies.
 
-- Amazon CloudWatch Logs management.
-- AWS Lambda automation using Python and Boto3.
-- EventBridge scheduled execution.
-- CloudWatch Logs to Amazon S3 integration.
-- IAM roles and permissions.
-- AWS CLI commands and serverless automation.
-- Centralized log storage and management.
-
-# 👩‍💻 Author
+## 👩‍💻 Author
 
 **Vyshnavi Srikakulam**
 
 Cloud & DevOps Engineer
 
-GitHub: https://github.com/Vyshnavi132005
+[GitHub Profile](https://github.com/Vyshnavi132005)
 
-Project Repository: https://github.com/Vyshnavi132005/AWS-CloudWatch-Logs-to-S3-Automation-Project
+[Project Repository](https://github.com/Vyshnavi132005/AWS-CloudWatch-Logs-to-S3-Automation-Project)
